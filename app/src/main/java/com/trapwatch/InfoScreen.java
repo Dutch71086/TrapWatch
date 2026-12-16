@@ -26,6 +26,8 @@ public class InfoScreen extends ScrollView {
                 + "• Radar sweep of saved reports within 1.5 km.\n"
                 + "• Audio and vibration alert inside 450 m.\n"
                 + "• OpenStreetMap view of every fresh report.\n"
+                + "• Flock camera viewer: nearby ALPR camera locations from FlockLocations.com "
+                + "and TrapWatch ALPR reports, with a map button for each.\n"
                 + "• File a speed trap, police radar, ALPR camera, undercover unit, checkpoint "
                 + "or RF source report from your position.");
 
@@ -37,8 +39,12 @@ public class InfoScreen extends ScrollView {
 
         head(box, "ALPR / FLOCK CAMERAS");
         body(box, "Automatic licence plate readers look like normal cameras on poles and "
-                + "overpasses. They give no signal a phone can sense. They only appear here "
-                + "when someone reports them, and those reports stay for a year.");
+                + "overpasses. They give no signal a phone can sense. The FLOCK tab lists "
+                + "cameras within 10 km from FlockLocations.com, a community database, plus "
+                + "TrapWatch ALPR reports. Those reports stay for a year.\n\n"
+                + "The viewer shows locations and directions only. Live camera video and "
+                + "plate reads are not public, so the app cannot show them. Mapped coverage "
+                + "is not complete. Data \u00a9 FlockLocations.com (CC BY 4.0).");
 
         head(box, "LEGAL");
         body(box, "Radar detectors are illegal in Virginia and Washington DC, and in most of "

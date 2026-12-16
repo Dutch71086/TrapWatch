@@ -37,14 +37,15 @@ public class MainActivity extends Activity implements LocationListener {
     public final State st = new State();
     private Store store;
     private final Handler ui = new Handler(Looper.getMainLooper());
-    private final TextView[] tabs = new TextView[5];
-    private final View[] screens = new View[5];
+    private final TextView[] tabs = new TextView[6];
+    private final View[] screens = new View[6];
 
     private FrameLayout content;
     private TextView status;
     private TextView scanBar;
     private RadarScreen radar;
     private MapScreen map;
+    private FlockScreen flock;
     private ReportScreen reports;
     private RadioScreen radio;
     private EditText destInput;
@@ -162,7 +163,7 @@ public class MainActivity extends Activity implements LocationListener {
         LinearLayout nav = new LinearLayout(this);
         nav.setOrientation(LinearLayout.HORIZONTAL);
         nav.setBackgroundColor(C.PANEL);
-        String[] names = {"SCAN", "MAP", "REPORT", "RADIO", "INFO"};
+        String[] names = {"SCAN", "MAP", "FLOCK", "REPORT", "RADIO", "INFO"};
         for (int i = 0; i < names.length; i++) {
             final int idx = i;
             TextView t = new TextView(this);
@@ -187,13 +188,15 @@ public class MainActivity extends Activity implements LocationListener {
 
         radar = new RadarScreen(this, st, store);
         map = new MapScreen(this, st, store);
+        flock = new FlockScreen(this);
         reports = new ReportScreen(this);
         radio = new RadioScreen(this);
         screens[0] = radar;
         screens[1] = mapWrapper();
-        screens[2] = reports;
-        screens[3] = radio;
-        screens[4] = new InfoScreen(this);
+        screens[2] = flock;
+        screens[3] = reports;
+        screens[4] = radio;
+        screens[5] = new InfoScreen(this);
     }
 
     private View mapWrapper() {
@@ -558,7 +561,7 @@ public class MainActivity extends Activity implements LocationListener {
     }
 
     private void show(int idx) {
-        if (idx < 0 || idx > 4) return;
+        if (idx < 0 || idx > 5) return;
         for (int i = 0; i < tabs.length; i++) {
             tabs[i].setTextColor(i == idx ? C.CYAN : C.DIM);
         }
@@ -566,7 +569,17 @@ public class MainActivity extends Activity implements LocationListener {
         View v = screens[idx];
         if (v != null) content.addView(v, new FrameLayout.LayoutParams(MP, MP));
         if (idx == 1) map.refresh();
-        if (idx == 2) reports.refresh();
+        if (flock != null) {
+            if (idx == 2) flock.onShown();
+            else flock.onHidden();
+        }
+        if (idx == 3) reports.refresh();
+    }
+
+    /** Open the map tab with this point as the destination. */
+    public void openOnMap(double lat, double lon, String label) {
+        map.setDestination(lat, lon, label);
+        show(1);
     }
 
     private void checkAlert() {

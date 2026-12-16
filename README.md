@@ -8,6 +8,7 @@ A phone cannot receive radar, laser, police radio or camera signals. So TrapWatc
 
 - **SCAN**: reads GPS, RF state and saved reports, and updates the map every 500 ms.
 - **MAP**: OpenStreetMap view with your position, a compass, and report dots with a letter for the type (S, R, A, U, C, F). Tap a dot to open a card with the type, distance, age and note. From the card you can route to it.
+- **FLOCK**: Flock / ALPR camera viewer. Lists nearby license plate camera locations from FlockLocations.com (CC BY 4.0) and TrapWatch ALPR reports within 10 km, nearest first. Tap MAP on a row to set it as a destination. Shows locations only, not live video.
 - **REPORT**: file a report at your position, with a type and a note.
 - **RADIO**: play a scanner stream that you supply as a URL. The app pings you when the stream drops.
 - **INFO**: app data, version, and help.
@@ -86,15 +87,16 @@ Download link for the phone: https://github.com/Dutch71086/TrapWatch/raw/main/di
 
 - This is a debug build. It is signed with the debug key, so it is not ready for the Play Store.
 - Reports are cached on the phone (`reports.json` in the app files folder) and shared through the Supabase backend. The publishable key is embedded in the APK; Row Level Security lets it read and add reports, but not change or delete them. Optional sign-in uses Supabase Auth email and password; the session token is stored in the app's private preferences.
-- Map tiles and place search use OpenStreetMap and Nominatim. Routes use the public OSRM demo server. These are free services with limits.
-- The app does not read radar, laser, camera or police radio signals, and it cannot do that.
+- Map tiles and place search use OpenStreetMap and Nominatim. Routes use the public OSRM demo server. The FLOCK tab uses the public FlockLocations.com camera API (data licensed CC BY 4.0, coverage is not complete). These are free services with limits.
+- The app does not read radar, laser, camera or police radio signals, and it cannot do that. Flock camera video and plate reads are not public, so the FLOCK tab shows camera locations only.
 
 ## Code
 
 Java only, framework views, no AndroidX. Main files:
 
-- `app/src/main/java/com/trapwatch/MainActivity.java` - 5 tabs, timer, overlay cards
+- `app/src/main/java/com/trapwatch/MainActivity.java` - 6 tabs, timer, overlay cards
 - `app/src/main/java/com/trapwatch/MapScreen.java` - tiles, markers, pop, selection, route
+- `app/src/main/java/com/trapwatch/FlockScreen.java` - Flock / ALPR camera viewer
 - `app/src/main/java/com/trapwatch/ReportScreen.java` - file a report
 - `app/src/main/java/com/trapwatch/RadioScreen.java` - stream player
 - `app/src/main/java/com/trapwatch/Store.java` - JSON report store and merge of remote reports

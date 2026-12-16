@@ -93,6 +93,13 @@ public class MainActivity extends Activity implements LocationListener {
         super.onCreate(savedInstanceState);
         store = Store.get(this);
         buildUi();
+        Sync.get(this, store).start(new Sync.Listener() {
+            @Override
+            public void onReportsChanged() {
+                map.refresh();
+                reports.refresh();
+            }
+        });
         show(0);
         askPermissions();
         startLocation();
@@ -495,7 +502,8 @@ public class MainActivity extends Activity implements LocationListener {
         String info = (st.hasFix
                 ? Util.distText(Util.dist(st.lat, st.lon, r.lat, r.lon)) + " \u00b7 " : "")
                 + Util.ago(r.ts) + " \u00b7 "
-                + (r.type == Report.ALPR ? "fixed camera" : "live report");
+                + (r.type == Report.ALPR ? "fixed camera" : "live report")
+                + (r.author != null && r.author.length() > 0 ? " \u00b7 by " + r.author : "");
         selInfo.setText(info);
         if (r.note != null && r.note.length() > 0) {
             selNote.setText(r.note);

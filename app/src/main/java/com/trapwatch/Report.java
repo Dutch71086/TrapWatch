@@ -40,6 +40,10 @@ public class Report implements Serializable {
     public double lon;
     public long ts;
     public String note = "";
+    /** Email of the signed-in user who added it, or empty for an anonymous report. */
+    public String author = "";
+    /** True when this report is on the shared backend (or is a local demo report). */
+    public boolean synced = false;
 
     public boolean fresh(long now) {
         return now - ts <= lifeMs(type) && ts <= now + 60000;

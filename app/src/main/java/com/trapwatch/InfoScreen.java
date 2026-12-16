@@ -47,12 +47,13 @@ public class InfoScreen extends ScrollView {
                 + "before you use this app.");
 
         head(box, "DATA");
-        body(box, "Reports are saved on this phone only. Demo reports show until you add "
-                + "your own. Map tiles © OpenStreetMap contributors. Tiles download over "
-                + "the network and are cached in memory.");
+        body(box, "Reports are shared with all TrapWatch phones through a shared database. "
+                + "Accounts are optional: sign in with email to show your email on your "
+                + "reports. Demo reports show until you add your own. Map tiles © OpenStreetMap "
+                + "contributors. Tiles download over the network and are cached in memory.");
 
         head(box, "VERSION");
-        body(box, "TrapWatch 1.0 · no account · no analytics");
+        body(box, "TrapWatch 1.6 · optional account · no analytics");
 
         addView(box);
     }

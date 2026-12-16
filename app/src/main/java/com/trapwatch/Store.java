@@ -22,6 +22,8 @@ public class Store {
     public final ArrayList<Report> reports = new ArrayList<>();
     private final Context ctx;
     private long seenStamp = 0L;
+    /** Bumped when the list changes, so the UI can redraw. */
+    public long version = 0L;
 
     private Store(Context c) {
         ctx = c.getApplicationContext();
@@ -57,6 +59,10 @@ public class Store {
                 r.lon = o.optDouble("lon", 0);
                 r.ts = o.optLong("ts", 0);
                 r.note = o.optString("note", "");
+                r.author = o.optString("author", "");
+                // Reports filed on a phone start with "u". Older saved files have no
+                // synced flag, so treat them as pending upload.
+                r.synced = o.optBoolean("synced", !r.id.startsWith("u"));
                 reports.add(r);
             }
         } catch (Exception e) {
@@ -78,6 +84,8 @@ public class Store {
                 o.put("lon", r.lon);
                 o.put("ts", r.ts);
                 o.put("note", r.note);
+                o.put("author", r.author == null ? "" : r.author);
+                o.put("synced", r.synced);
                 arr.put(o);
             }
             FileOutputStream out = new FileOutputStream(file());
@@ -92,6 +100,35 @@ public class Store {
         reports.add(0, r);
         prune();
         save();
+        version++;
+    }
+
+    /** Add fresh reports from other phones. Returns true when the list changed. */
+    public boolean mergeRemote(ArrayList<Report> remote) {
+        if (remote == null || remote.isEmpty()) return false;
+        long now = System.currentTimeMillis();
+        boolean changed = false;
+        for (Report r : remote) {
+            if (r == null || r.id == null || r.id.length() == 0) continue;
+            if (!r.fresh(now)) continue;
+            boolean exists = false;
+            for (Report cur : reports) {
+                if (cur.id.equals(r.id)) {
+                    exists = true;
+                    break;
+                }
+            }
+            if (exists) continue;
+            r.synced = true;
+            reports.add(0, r);
+            changed = true;
+        }
+        if (changed) {
+            prune();
+            save();
+            version++;
+        }
+        return changed;
     }
 
     /** Reload the list when the file changed on disk, e.g. from a sync. */
@@ -173,6 +210,7 @@ public class Store {
         r.lon = baseLon + east / (111320.0 * Math.cos(Math.toRadians(baseLat)));
         r.ts = System.currentTimeMillis() - ageMin * 60 * 1000;
         r.note = note;
+        r.synced = true;
         reports.add(r);
     }
 }

@@ -24,9 +24,12 @@ public class ReportScreen extends LinearLayout {
 
     private final MainActivity act;
     private final Store store;
+    private final Auth auth;
     private final TextView[] chips = new TextView[6];
     private final LinearLayout list;
     private final TextView posLine;
+    private final TextView acctLine;
+    private final TextView acctBtn;
     private final EditText note;
     private int type = Report.SPEED_TRAP;
     private int shownCount = -1;
@@ -35,6 +38,7 @@ public class ReportScreen extends LinearLayout {
         super(a);
         act = a;
         store = Store.get(a);
+        auth = Auth.get(a);
         setOrientation(VERTICAL);
         setBackgroundColor(C.BG);
         setPadding(dpx(16), dpx(14), dpx(16), 0);
@@ -48,11 +52,54 @@ public class ReportScreen extends LinearLayout {
         addView(title);
 
         TextView sub = new TextView(a);
-        sub.setText("Uses your live position. Saved on this phone.");
+        sub.setText(Sync.get(a, store).enabled()
+                ? "Uses your live position. Shared with all TrapWatch phones."
+                : "Uses your live position. Saved on this phone.");
         sub.setTextColor(C.DIM);
         sub.setTextSize(11);
-        sub.setPadding(0, dpx(4), 0, dpx(12));
+        sub.setPadding(0, dpx(4), 0, dpx(10));
         addView(sub);
+
+        // optional account row
+        LinearLayout acctRow = new LinearLayout(a);
+        acctRow.setOrientation(HORIZONTAL);
+        acctRow.setGravity(Gravity.CENTER_VERTICAL);
+        acctRow.setPadding(0, 0, 0, dpx(10));
+
+        acctLine = new TextView(a);
+        acctLine.setTextColor(C.DIM);
+        acctLine.setTextSize(10);
+        acctLine.setTypeface(Typeface.create(Typeface.MONOSPACE, Typeface.NORMAL));
+        acctRow.addView(acctLine, new LinearLayout.LayoutParams(0, WC, 1f));
+
+        acctBtn = new TextView(a);
+        acctBtn.setText("SIGN IN");
+        acctBtn.setGravity(Gravity.CENTER);
+        acctBtn.setTextSize(10);
+        acctBtn.setTextColor(C.BG);
+        acctBtn.setTypeface(Typeface.DEFAULT_BOLD);
+        acctBtn.setLetterSpacing(0.08f);
+        acctBtn.setPadding(dpx(12), dpx(7), dpx(12), dpx(7));
+        acctBtn.setBackground(Util.round(C.CYAN, 0, dpx(8)));
+        acctBtn.setOnClickListener(new View.OnClickListener() {
+            @Override
+            public void onClick(View v) {
+                if (auth.signedIn()) {
+                    auth.signOut(new Auth.Callback() {
+                        @Override
+                        public void onDone(boolean ok, String message) {
+                            Toast.makeText(getContext(), message, Toast.LENGTH_SHORT).show();
+                            refreshAccount();
+                        }
+                    });
+                } else {
+                    showAccountDialog();
+                }
+            }
+        });
+        acctRow.addView(acctBtn, new LinearLayout.LayoutParams(WC, WC));
+        addView(acctRow, new LinearLayout.LayoutParams(MP, WC));
+        refreshAccount();
 
         // type grid, 2 columns
         LinearLayout rows = new LinearLayout(a);
@@ -149,6 +196,130 @@ public class ReportScreen extends LinearLayout {
         return Math.round(Util.dp(getContext(), v));
     }
 
+    private void refreshAccount() {
+        if (acctLine == null) return;
+        if (!auth.available()) {
+            acctLine.setText("Accounts off in this build");
+            acctBtn.setVisibility(GONE);
+            return;
+        }
+        acctBtn.setVisibility(VISIBLE);
+        if (auth.signedIn()) {
+            acctLine.setText("Signed in as " + auth.email());
+            acctBtn.setText("SIGN OUT");
+            acctBtn.setBackground(Util.round(C.PANEL2, C.LINE, dpx(8)));
+            acctBtn.setTextColor(C.TEXT);
+        } else {
+            acctLine.setText("Not signed in (optional)");
+            acctBtn.setText("SIGN IN");
+            acctBtn.setBackground(Util.round(C.CYAN, 0, dpx(8)));
+            acctBtn.setTextColor(C.BG);
+        }
+    }
+
+    /** Small sign-in / sign-up box. Accounts are optional. */
+    private void showAccountDialog() {
+        LinearLayout box = new LinearLayout(getContext());
+        box.setOrientation(VERTICAL);
+        int pad = dpx(18);
+        box.setPadding(pad, dpx(8), pad, 0);
+
+        final EditText mail = new EditText(getContext());
+        mail.setHint("Email");
+        mail.setHintTextColor(C.DIM);
+        mail.setTextColor(C.TEXT);
+        mail.setSingleLine(true);
+        mail.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_EMAIL_ADDRESS);
+        box.addView(mail, new LinearLayout.LayoutParams(MP, WC));
+
+        final EditText pass = new EditText(getContext());
+        pass.setHint("Password (at least 6 characters)");
+        pass.setHintTextColor(C.DIM);
+        pass.setTextColor(C.TEXT);
+        pass.setSingleLine(true);
+        pass.setInputType(InputType.TYPE_CLASS_TEXT | InputType.TYPE_TEXT_VARIATION_PASSWORD);
+        box.addView(pass, new LinearLayout.LayoutParams(MP, WC));
+
+        final TextView msg = new TextView(getContext());
+        msg.setTextColor(C.DIM);
+        msg.setTextSize(11);
+        msg.setPadding(0, dpx(6), 0, 0);
+        box.addView(msg, new LinearLayout.LayoutParams(MP, WC));
+
+        final android.app.AlertDialog[] holder = new android.app.AlertDialog[1];
+        final Runnable signIn = new Runnable() {
+            @Override
+            public void run() {
+                String e = mail.getText().toString().trim();
+                String p = pass.getText().toString();
+                if (e.length() < 3 || p.length() < 6) {
+                    msg.setText("Add an email and a password of 6 or more characters.");
+                    return;
+                }
+                msg.setText("Please wait\u2026");
+                auth.signIn(e, p, new Auth.Callback() {
+                    @Override
+                    public void onDone(boolean ok, String message) {
+                        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+                        refreshAccount();
+                        if (ok && holder[0] != null) holder[0].dismiss();
+                        else msg.setText(message);
+                    }
+                });
+            }
+        };
+        final Runnable signUp = new Runnable() {
+            @Override
+            public void run() {
+                String e = mail.getText().toString().trim();
+                String p = pass.getText().toString();
+                if (e.length() < 3 || p.length() < 6) {
+                    msg.setText("Add an email and a password of 6 or more characters.");
+                    return;
+                }
+                msg.setText("Please wait\u2026");
+                auth.signUp(e, p, new Auth.Callback() {
+                    @Override
+                    public void onDone(boolean ok, String message) {
+                        Toast.makeText(getContext(), message, Toast.LENGTH_LONG).show();
+                        refreshAccount();
+                        if (ok && auth.signedIn() && holder[0] != null) holder[0].dismiss();
+                        else msg.setText(message);
+                    }
+                });
+            }
+        };
+
+        final android.app.AlertDialog dialog = new android.app.AlertDialog.Builder(getContext())
+                .setTitle("Account (optional)")
+                .setView(box)
+                .setNegativeButton("CANCEL", null)
+                .setNeutralButton("CREATE ACCOUNT", null)
+                .setPositiveButton("SIGN IN", null)
+                .create();
+        holder[0] = dialog;
+        dialog.setOnShowListener(new android.content.DialogInterface.OnShowListener() {
+            @Override
+            public void onShow(android.content.DialogInterface d) {
+                dialog.getButton(android.app.AlertDialog.BUTTON_POSITIVE)
+                        .setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                signIn.run();
+                            }
+                        });
+                dialog.getButton(android.app.AlertDialog.BUTTON_NEUTRAL)
+                        .setOnClickListener(new View.OnClickListener() {
+                            @Override
+                            public void onClick(View v) {
+                                signUp.run();
+                            }
+                        });
+            }
+        });
+        dialog.show();
+    }
+
     private void paintChips() {
         for (int i = 0; i < chips.length; i++) {
             boolean on = i == type;
@@ -164,13 +335,16 @@ public class ReportScreen extends LinearLayout {
             return;
         }
         Report r = new Report();
-        r.id = "u" + System.currentTimeMillis();
+        r.id = "u" + System.currentTimeMillis() + "-"
+                + java.util.UUID.randomUUID().toString().substring(0, 8);
         r.type = type;
         r.lat = act.st.lat;
         r.lon = act.st.lon;
         r.ts = System.currentTimeMillis();
         r.note = note.getText().toString().trim();
+        r.author = auth.signedIn() ? auth.email() : "";
         store.add(r);
+        Sync.get(getContext(), store).push(r);
         note.setText("");
         populate();
         Toast.makeText(getContext(), r.name() + " added at your position",
@@ -183,6 +357,7 @@ public class ReportScreen extends LinearLayout {
                 ? String.format(Locale.US, "POS %.5f, %.5f   %s",
                 act.st.lat, act.st.lon, act.st.demo ? "DEMO" : "GPS")
                 : "POS  waiting for GPS");
+        refreshAccount();
         if (shownCount != store.reports.size()) populate();
     }
 
@@ -245,6 +420,7 @@ public class ReportScreen extends LinearLayout {
         TextView t2 = new TextView(getContext());
         String sub = Util.distText(Util.dist(act.st.lat, act.st.lon, r.lat, r.lon))
                 + " · " + Util.ago(r.ts);
+        if (r.author != null && r.author.length() > 0) sub += " · by " + r.author;
         if (r.note != null && r.note.length() > 0) sub += " · " + r.note;
         t2.setText(sub);
         t2.setTextColor(C.DIM);

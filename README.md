@@ -14,6 +14,38 @@ A phone cannot receive radar, laser, police radio or camera signals. So TrapWatc
 
 Other features: destination search, road route and detour from OSRM, new-report pop animation with a ring, and traffic alerts from live reports near your route.
 
+## Shared backend
+
+Reports are shared between phones through a Supabase project (hosted Postgres with a REST API). Each phone pulls new reports every 4 seconds and uploads its own reports. Accounts are optional: a user can sign in with email and password so their email shows on their reports. Reading and adding reports works without an account.
+
+The database schema is a migration: `supabase/migrations/20261216100846_shared_reports.sql`. Set up the backend once:
+
+1. Install the Supabase CLI, then sign in: `supabase login`.
+2. Link your project: `supabase link --project-ref <your-project-ref>`.
+3. Preview the change (no changes are made): `supabase db push --dry-run --remote`.
+4. Apply it: `supabase db push --remote`.
+
+```bash
+supabase login
+supabase link --project-ref <your-project-ref>
+supabase db push --dry-run --remote
+supabase db push --remote
+```
+
+You can also paste `supabase/migrations/20261216100846_shared_reports.sql` into the Supabase **SQL Editor** and run it there.
+
+Build with these values in the environment, `-P` properties, or a git-ignored `.env.local` file:
+
+```bash
+export SUPABASE_URL="https://YOUR_PROJECT.supabase.co"
+export SUPABASE_PUBLISHABLE_KEY="sb_publishable_..."
+./gradlew assembleDebug
+```
+
+You can also use `SUPABASE_ANON_KEY` for the legacy anon key. If both values are unset, the app builds in local-only mode and does not sync.
+
+For email sign-up, Supabase Auth must have the Email provider on (it is on by default). If email confirmation is on, the app asks the user to confirm by email before first sign-in. The `user_id` column links a report to the signed-in user; anonymous reports have no user id and no author.
+
 ## Build it
 
 You need:
@@ -53,7 +85,7 @@ Download link for the phone: https://github.com/Dutch71086/TrapWatch/raw/main/di
 ## Notes
 
 - This is a debug build. It is signed with the debug key, so it is not ready for the Play Store.
-- Reports are stored on the phone only (`reports.json` in the app files folder). There is no server, so two phones do not share reports yet.
+- Reports are cached on the phone (`reports.json` in the app files folder) and shared through the Supabase backend. The publishable key is embedded in the APK; Row Level Security lets it read and add reports, but not change or delete them. Optional sign-in uses Supabase Auth email and password; the session token is stored in the app's private preferences.
 - Map tiles and place search use OpenStreetMap and Nominatim. Routes use the public OSRM demo server. These are free services with limits.
 - The app does not read radar, laser, camera or police radio signals, and it cannot do that.
 
@@ -65,5 +97,8 @@ Java only, framework views, no AndroidX. Main files:
 - `app/src/main/java/com/trapwatch/MapScreen.java` - tiles, markers, pop, selection, route
 - `app/src/main/java/com/trapwatch/ReportScreen.java` - file a report
 - `app/src/main/java/com/trapwatch/RadioScreen.java` - stream player
-- `app/src/main/java/com/trapwatch/Store.java` - JSON report store
+- `app/src/main/java/com/trapwatch/Store.java` - JSON report store and merge of remote reports
+- `app/src/main/java/com/trapwatch/Sync.java` - Supabase REST sync (push and pull)
+- `app/src/main/java/com/trapwatch/Auth.java` - optional Supabase Auth (email and password)
+- `supabase/migrations/` - database changes; `supabase/config.jsonc` - Supabase settings
 - `app/src/main/java/com/trapwatch/Geo.java`, `Router.java` - place search, routes

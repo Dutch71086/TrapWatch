@@ -49,6 +49,29 @@ For email sign-up, Supabase Auth must have the Email provider on (it is on by de
 
 ## Build it
 
+### Let a script get Java 17 for you
+
+The setup script downloads JDK 17 (Eclipse Temurin) into `~/.jdks/temurin-17`, sets `JAVA_HOME`, and can run the build. You still need the Android SDK (below).
+
+Linux and macOS:
+
+```bash
+source ./setup-java.sh          # download JDK 17 and set JAVA_HOME in this shell
+./setup-java.sh --build         # download, then run ./gradlew assembleDebug
+./setup-java.sh --install       # also save JAVA_HOME in ~/.bashrc or ~/.zshrc
+```
+
+Windows (PowerShell):
+
+```powershell
+.\setup-java.ps1                # download JDK 17 and set JAVA_HOME for your user
+.\setup-java.ps1 -Build         # download, then run .\gradlew.bat assembleDebug
+```
+
+If you already have JDK 17 in `JAVA_HOME`, the script skips the download.
+
+### By hand
+
 You need:
 
 1. **JDK 17** - https://adoptium.net/temurin/releases/?version=17
@@ -104,3 +127,4 @@ Java only, framework views, no AndroidX. Main files:
 - `app/src/main/java/com/trapwatch/Auth.java` - optional Supabase Auth (email and password)
 - `supabase/migrations/` - database changes; `supabase/config.jsonc` - Supabase settings
 - `app/src/main/java/com/trapwatch/Geo.java`, `Router.java` - place search, routes
+- `setup-java.sh`, `setup-java.ps1` - download JDK 17 and set `JAVA_HOME`
